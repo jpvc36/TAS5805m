@@ -593,7 +593,7 @@ static void tas5805m_i2c_remove(struct i2c_client *i2c)
         usleep_range(10000, 15000);
 // #if LINUX_VERSION_CODE < KERNEL_VERSION(6, 3, 0)
 //        return 0;
-#endif
+//#endif
 }
 
 static const struct i2c_device_id tas5805m_i2c_id[] = {
