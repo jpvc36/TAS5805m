@@ -149,4 +149,10 @@ sudo grep -E "PH4|PH5|PH6|PH7|PH8|PH9" /sys/kernel/debug/pinctrl/300b000.pinctrl
                         };
                 };
         };
+
+        __overrides__ {
+                firmware = <&tas5805m>,"ti,dsp-config-name";  
+                i2creg = <&tas5805m>,"reg:<>";
+                i2cspeed = <&i2c3>, "clock-frequency:0";
+        };
 };
