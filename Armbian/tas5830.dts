@@ -1,0 +1,152 @@
+/dts-v1/;
+/plugin/;
+/*
+sudo dtc -@ -I dts -O dtb -o tas5830.dtbo tas5830.dts
+ls -l /sys/bus/platform/drivers/sun4i-i2s/ && grep -E "PH6|PH7|PH8|PH9" /sys/kernel/debug/pinctrl/300b000.pinctrl/pinmux-pins
+sudo grep -E "PH4|PH5|PH6|PH7|PH8|PH9" /sys/kernel/debug/pinctrl/300b000.pinctrl/pinmux-pins
+*/
+
+/ {
+        compatible = "xunlong,orange-pi-zero3", "allwinner,sun50i-h618", "allwinner,sun50i-h616";
+
+        // 1. Disable SPI1 because it shares PH6-PH9 on the 26-pin header
+        fragment@0 {
+                target = <&spi1>;
+                __overlay__ {
+                        status = "disabled";
+                        /delete-property/ pinctrl-0;
+                        /delete-property/ pinctrl-names;
+                };
+        };
+
+        fragment@1 {
+                target = <&codec>;
+                __overlay__ {
+                        status = "disabled";
+                };
+        };
+
+        fragment@2 {
+                target = <&hdmi>;
+                __overlay__ {
+                        status = "disabled";
+                };
+        };
+
+        fragment@3 {
+                target-path = "/aliases";
+
+                __overlay__ {
+                        pio = "/soc/pinctrl@300b000";
+                        ahub_daudio3_pins_a = "/soc/pinctrl@300b000/ahub_daudio30";
+                        ahub_daudio3_pins_b = "/soc/pinctrl@300b000/ahub_daudio31";
+                        ahub_daudio3_pins_c = "/soc/pinctrl@300b000/ahub_daudio32";
+                        ahub_daudio3_pins_d = "/soc/pinctrl@300b000/ahub_daudio3_sleep";
+                };
+        };
+
+        fragment@4 {
+                target = <&pio>;
+
+                __overlay__ {
+
+                        ahub_daudio30: ahub_daudio30 {
+                                pins = "PH6", "PH7";
+                                function = "i2s3";
+                                drive-strength = <0x14>;
+                                bias-disable;
+                        };
+
+                        ahub_daudio31: ahub_daudio31 {
+                                pins = "PH8";
+                                function = "i2s3_dout0";
+                                drive-strength = <0x14>;
+                                bias-disable;
+                        };
+
+                        ahub_daudio32: ahub_daudio32 {
+                                pins = "PH9";
+                                function = "i2s3_din0";
+                                drive-strength = <0x14>;
+                                bias-disable;
+                        };
+
+                        ahub_daudio3_sleep: ahub_daudio3_sleep {
+                                pins = "PH6", "PH7", "PH8", "PH9";
+                                function = "gpio_in";
+                                drive-strength = <0x14>;
+                                bias-disable;
+                        };
+                };
+        };
+
+        fragment@5 {
+                target-path = "/soc";
+
+                __overlay__ {
+
+                        ahub3_plat: ahub3_plat {
+                                #sound-dai-cells = <0x00>;
+                                compatible = "allwinner,sunxi-snd-plat-ahub";
+                                apb_num         = <2>;  /* for dma port 5 */
+                                dmas            = <&dma 5>, <&dma 5>;
+                                dma-names = "tx", "rx";
+                                playback_cma = <0x80>;
+                                capture_cma = <0x80>;
+                                tx_fifo_size = <0x80>;
+                                rx_fifo_size = <0x80>;
+                                tdm_num = <0x03>;
+                                tx_pin = <0x00>;
+                                rx_pin = <0x00>;
+                                status = "okay";
+                                pinctrl-names = "default", "sleep";
+                                pinctrl-0 = <&ahub_daudio30>, <&ahub_daudio31>;
+                                pinctrl-1 = <&ahub_daudio3_sleep>;
+                        };
+
+                        ahub3_mach: ahub3_mach {
+                                compatible = "allwinner,sunxi-snd-mach";
+                                soundcard-mach,name = "AmpliMuseAmp";
+                                soundcard-mach,format = "i2s";
+                                soundcard-mach,frame-master     = <&ahub3_cpu>;
+                                soundcard-mach,bitclock-master  = <&ahub3_cpu>;
+                                soundcard-mach,slot-num = <0x02>;
+                                soundcard-mach,slot-width = <0x20>;
+                                status = "okay";
+
+                                ahub3_cpu: soundcard-mach,cpu {
+                                        sound-dai = <&ahub3_plat>;
+                                        soundcard-mach,cpu-pll-fs = <0x01>;
+                                        soundcard-mach,pll-fs = <0x04>;
+                                        soundcard-mach,mclk-fs = <0x00>;
+                                };
+
+                                ahub3_codec: soundcard-mach,codec {
+                                        sound-dai = <&tas5805m>;
+                                };
+                        };
+                };
+        };
+
+        // TAS5830 on I2C3
+        fragment@6 {
+                target = <&i2c3>;
+                __overlay__ {
+                        #address-cells = <1>;
+                        #size-cells = <0>;
+                        pinctrl-names = "default";
+                        pinctrl-0 = <&i2c3_ph_pins>;
+                        status = "okay";
+
+                        tas5805m: amplifier@62 {
+                                compatible = "ti,tas5805m";
+                                reg = <0x62>;
+                                #sound-dai-cells = <0>;
+                                ti,shared-lrclk;
+                                ti,dsp-config-name = "default";
+                                pdn-gpios = <&pio 2 7 0>;
+                                bias-monitor-gpios = <&pio 2 10 0>;
+                        };
+                };
+        };
+};
