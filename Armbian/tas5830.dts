@@ -144,8 +144,8 @@ sudo grep -E "PH4|PH5|PH6|PH7|PH8|PH9" /sys/kernel/debug/pinctrl/300b000.pinctrl
                                 #sound-dai-cells = <0>;
                                 ti,shared-lrclk;
                                 ti,dsp-config-name = "default";
-                                pdn-gpios = <&pio 2 7 0>;
-                                bias-monitor-gpios = <&pio 2 10 0>;
+                                pdn-gpios = <&pio 2 7 0>;           // Optional
+                                bias-monitor-gpios = <&pio 2 10 0>; // Optional
                         };
                 };
         };
